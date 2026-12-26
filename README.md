@@ -4,7 +4,7 @@ Skills I use with my AI agents. I only add the ones I've really used.
 
 | Skill | What it's for |
 |---|---|
-| [paper-trail](skills/paper-trail) | Keeps AI family history research honest: a search log, blind reading and a tree audit |
+| [paper-trail](skills/paper-trail) | Start a family tree with an interview, then research it without fooling yourself |
 
 ## Install
 

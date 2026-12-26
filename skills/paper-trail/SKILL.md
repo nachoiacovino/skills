@@ -1,19 +1,35 @@
 ---
 name: paper-trail
-description: Rules and small tools that keep AI family history research honest. Use when agents search archives, read old handwriting, add ancestors to a tree, or audit a tree that already exists. Works on top of any genealogy skill.
+description: Start a family tree from zero with an interview, then research it without fooling yourself. Use when somebody wants to begin their family history, search FamilySearch or archives, run several agents, read old handwriting, add ancestors, or audit an existing tree. Works alone or on top of any genealogy skill.
 ---
 
 # Paper trail
 
-Use this next to a genealogy skill that knows the archives. This one covers what goes wrong when many agents work on one family: repeated searches, pages nobody read, wrong namesakes, and doubtful links that look proven.
+This covers how to start, and what goes wrong when agents work on a family: repeated searches, pages nobody read, wrong namesakes, and doubtful links that look proven. For the archives of one country, add a skill that knows them:
+
+- many countries: [genealogy-research](https://github.com/sliday/genealogy-research)
+- southern Italy, Ulster and the US: [genealogy-agent-skills](https://github.com/ItIsCuthNotCup/genealogy-agent-skills)
+- Jewish families: [genealogy-research-skill](https://github.com/anihakutin/genealogy-research-skill)
+- the former USSR: [agentic-genealogy](https://github.com/kravtsovd/agentic-genealogy)
 
 Scripts need Python 3.10 or newer and nothing else. Run them from the family's own folder. Records stay there, never in this skill's folder.
 
-## Before you start
+## Start here
 
-1. Ask the family first. Get names, maiden names, nicknames, towns, trades and who might remember more. Write down who said what. Family testimony is evidence with a name attached, not a record.
-2. Check what was already searched: `python3 <skill>/scripts/log.py seen "Town" [year]`.
-3. Pick one question per agent, such as "who were the parents of this person". One lead agent edits the tree. The others write notes.
+**No tree yet, or only a few names?** Interview the person first, following [the interview](references/interview.md). Ask one to three questions, wait for the answer, and go on from there. Don't search and don't show a plan until the interview guide says you have enough. Your first message is one friendly line and the first question. Reply in their language.
+
+**There's already a tree or a folder of papers?** Read it first. Then ask only what's missing, and [audit the tree](#audit-a-tree).
+
+**Coming back?** Read `family.md` and the log, then say where things stand and what's next.
+
+Before each search:
+
+1. Check what was already done: `python3 <skill>/scripts/log.py seen "Town" [year]`. It matches text, so write each town one way, as the archive does, and try its other names.
+2. Pick one question, such as "who were the parents of this person".
+3. Choose the source. [FamilySearch](references/familysearch.md) is free and usually comes first, except for recent deaths. There the person signs in and opens the pages, and you plan and read. Then the country's own archive, which may have the same books.
+4. Using several agents? Read [many agents at once](references/many-agents.md) first.
+
+What the family says is evidence with a name attached. It isn't a record, and it isn't worthless either.
 
 ## Rules
 
@@ -55,6 +71,10 @@ Export a GEDCOM and run:
     python3 <skill>/scripts/audit.py tree.ged --root "@I1@"
 
 It lists impossible dates and the parent links with no shared citation, closest to you first, with how many ancestors sit behind each one. Fix the closest ones first. A shared citation only says where to look. Somebody still has to read the page.
+
+## When to pay
+
+Free sources first. Paying makes sense for a certificate that should name the parents, or for somebody local to go through books that aren't online. Before asking the person to spend anything, finish this sentence: "if this paper says ..., we'll know ...". Ask whoever searches to tell you which books and years they read, also when they find nothing.
 
 ## Limits
 

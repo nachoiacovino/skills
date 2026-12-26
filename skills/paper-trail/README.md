@@ -1,17 +1,27 @@
 # paper-trail
 
-Rules and three small scripts that keep AI family history research honest. Use it next to a genealogy skill that knows the archives.
+Start your family tree with an AI agent, and keep it honest. It interviews you first, then helps you search.
+
+The quickest way is to send this to your agent:
+
+> Read https://github.com/nachoiacovino/skills/tree/main/skills/paper-trail and interview me to start my family tree.
 
 I made it after running a bunch of other people's skills on my own family. My agents repeated searches, counted pages nobody had read, and almost added the wrong ancestor.
 
+If you're the agent: open [SKILL.md](SKILL.md) and [the interview](references/interview.md) now, then ask your first question. The scripts can wait until there's something to search.
+
 ## What's inside
 
-- `SKILL.md`: the rules, for the agent
+- `SKILL.md`: where to start and the rules, for the agent
+- `references/interview.md`: what to ask you and your relatives, a few questions at a time
+- `references/familysearch.md`: how to find your way around FamilySearch
+- `references/many-agents.md`: how to run several agents without annoying the websites
 - `scripts/log.py`: a shared log of searches and pages. It refuses "not found" until you show the search can find a name you know is there
 - `scripts/blind.py`: copies pages under neutral names and without metadata, so another model can read them without hints
+- `scripts/turns.py`: one agent at a time per website, and everybody stops when a site says no
 - `scripts/audit.py`: reads a GEDCOM and lists impossible dates and parent links with no shared citation, closest to you first
 
-Python 3.10 or newer, nothing to install. Your family's data stays in your own folder.
+Python 3.10 or newer, nothing else to install. `turns.py` needs macOS or Linux. Your family's data stays in your own folder.
 
 ## Install
 
@@ -37,6 +47,7 @@ The text and code here are my own, but these people had many of the ideas first.
 - [genealogy-agent-skills](https://github.com/ItIsCuthNotCup/genealogy-agent-skills) by @ItsCuthulhu: Italian archives, surnames and open archive APIs
 - [genealogy-research-skill](https://github.com/anihakutin/genealogy-research-skill) shared by @heshie: Jewish family history
 - [autoresearch-genealogy](https://github.com/mattprusak/autoresearch-genealogy) by mattprusak: archive guides
+- [agentic-genealogy](https://github.com/kravtsovd/agentic-genealogy) by @DanielKravtsov: knowing what a paid search will answer before you pay
 - [Found](https://github.com/0xBreadguy/found) by @bread_: publishing a family site without exposing the family
 - [The first skill I ran](https://gist.github.com/steveruizok/9741dbc3726334adbc037f7316aa1914), a gist by steveruizok
 

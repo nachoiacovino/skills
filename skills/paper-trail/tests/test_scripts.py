@@ -1,7 +1,7 @@
-import contextlib, io, json, os, struct, sys, tempfile, unittest, zlib
+import contextlib, io, json, os, struct, subprocess, sys, tempfile, time, unittest, zlib
 from pathlib import Path
 ROOT = Path(__file__).parents[1]; sys.path.insert(0, str(ROOT / "scripts"))
-import audit, blind, log
+import audit, blind, log, turns
 
 class Scripts(unittest.TestCase):
     def setUp(self):
@@ -41,5 +41,31 @@ class Scripts(unittest.TestCase):
         self.assertEqual({Path(f).stem for f in os.listdir("set")}, {"01", "02"})
         for f in Path("set").iterdir(): self.assertNotIn(b"secret", f.read_bytes())
         self.assertEqual(set(json.loads(Path("key.json").read_text()).values()), {"name.png", "other.jpg"})
+
+    def test_turns_do_not_overlap(self):
+        job = "import time;t=time.time();time.sleep(.3);print(t,time.time())"
+        cmd = [sys.executable, str(ROOT / "scripts/turns.py"), "run", "a.example", "--gap", "0.3", "--", sys.executable, "-c", job]
+        ps = [subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True) for _ in range(3)]
+        spans = sorted(tuple(map(float, p.communicate(timeout=30)[0].split())) for p in ps)
+        for (_, end), (start, _) in zip(spans, spans[1:]): self.assertGreaterEqual(start - end, 0.25)
+    def test_refusals_close_the_site(self):
+        run = ["run", "a.example", "--gap", "0", "--", sys.executable, "-c", "raise SystemExit(3)"]
+        self.assertEqual(turns.main(run), 3)
+        self.out(turns.main, ["refused", "a.example", "--why", "429"])
+        with self.assertRaises(SystemExit) as e: turns.main(run)
+        self.assertIn("closed until", str(e.exception))
+        self.assertEqual(turns.main(["run", "b.example", "--gap", "0", "--", sys.executable, "-c", ""]), 0)
+        self.assertIn("until the person", self.out(turns.main, ["refused", "a.example", "--why", "429"]))
+        with self.assertRaises(SystemExit) as e: turns.main(run)
+        self.assertIn("refused twice", str(e.exception))
+        self.out(turns.main, ["clear", "a.example"]); self.assertEqual(turns.main(run), 3)
+    def test_refusal_during_a_run_is_kept(self):
+        t = str(ROOT / "scripts/turns.py")
+        self.out(turns.main, ["run", "a.example", "--gap", "0", "--", sys.executable, t, "refused", "a.example", "--why", "403"])
+        with self.assertRaises(SystemExit): turns.main(["status", "a.example"])
+    def test_links_in_docs_exist(self):
+        import re
+        for f in [ROOT / "SKILL.md", ROOT / "README.md", *ROOT.glob("references/*.md")]:
+            for l in re.findall(r"\]\((?!https?:|#)([^)#]+)", f.read_text()): self.assertTrue((f.parent / l).exists(), f"{f.name}: {l}")
 
 if __name__ == "__main__": unittest.main()
