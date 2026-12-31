@@ -1,7 +1,7 @@
 import contextlib, io, json, os, struct, subprocess, sys, tempfile, time, unittest, zlib
 from pathlib import Path
 ROOT = Path(__file__).parents[1]; sys.path.insert(0, str(ROOT / "scripts"))
-import audit, blind, log, turns
+import archive_apis, audit, blind, loc, log, ocr_pdfs, turns, uncertain
 
 class Scripts(unittest.TestCase):
     def setUp(self):
@@ -67,5 +67,64 @@ class Scripts(unittest.TestCase):
         import re
         for f in [ROOT / "SKILL.md", ROOT / "README.md", *ROOT.glob("references/*.md")]:
             for l in re.findall(r"\]\((?!https?:|#)([^)#]+)", f.read_text()): self.assertTrue((f.parent / l).exists(), f"{f.name}: {l}")
+
+    def test_dead_end_tactic_and_check(self):
+        self.out(log.main, ["dead-end", "Mollo", "Gaetano b. 1856", "--archive", "Rotterdam", "--control", "target b. 1848", "--summary", "wrong town"])
+        self.out(log.main, ["tactic", "Atrani", "Indexes sit at front pp. 2-9"])
+        seen_mollo = self.out(log.main, ["seen", "Mollo"])
+        self.assertIn("1 ruled-out candidates", seen_mollo)
+        self.assertIn("wrong town", seen_mollo)
+        self.assertIn("1 archive tactics", self.out(log.main, ["seen", "Atrani"]))
+        # Magic-byte & secret leak check
+        Path("clean.txt").write_text("Bonifati 1823 marriage act.\n", encoding="utf-8")
+        self.assertEqual(self.out(log.main, ["check"]).strip(), "ok")
+        Path("spoof.jpg").write_text("<html>403 Forbidden</html>", encoding="utf-8")
+        with self.assertRaises(SystemExit): log.main(["check"])
+        Path("spoof.jpg").unlink()
+        Path("leak.txt").write_text("token ghp_1234567890abcdefghij12345\n", encoding="utf-8")
+        with self.assertRaises(SystemExit): log.main(["check"])
+
+    def test_turns_list_and_hard_lock(self):
+        self.assertIn("no sites", self.out(turns.main, ["list"]))
+        self.out(turns.main, ["refused", "familysearch.org", "--why", "human-only", "--hard"])
+        self.assertIn("familysearch.org: human-only", self.out(turns.main, ["list"]))
+        with self.assertRaises(SystemExit): turns.main(["status", "familysearch.org"])
+        with self.assertRaises(SystemExit): turns.main(["clear", "familysearch.org"])
+        self.out(turns.main, ["clear", "familysearch.org", "--force"])
+        self.assertEqual(self.out(turns.main, ["status", "familysearch.org"]).strip(), "open")
+
+    def test_uncertain_queue_and_sheet(self):
+        with self.assertRaises(SystemExit):
+            uncertain.main(["add", "VR10", "scan.png", "--line", "born at Kampen"])
+        self.out(uncertain.main, ["add", "VR10", "scan.png", "--line", "born at [?Kampen] to [Miller|Muller]", "--readings", "Kampen|Kemp", "--note", "faded ink"])
+        self.assertIn("OPEN VR10", self.out(uncertain.main, ["list"]))
+        self.out(uncertain.main, ["sheet"])
+        sheet = Path("research-log/uncertain-review.html").read_text(encoding="utf-8")
+        self.assertIn("[?Kampen]", sheet)
+        self.assertIn("--reading &quot;Kampen&quot;", sheet)
+        self.assertIn("--reading &quot;Kemp&quot;", sheet)
+        self.out(uncertain.main, ["resolve", "U001", "--reading", "Kampen", "--verdict", "confirmed", "--by", "person"])
+        self.assertIn("No open items.", self.out(uncertain.main, ["list"]))
+        self.assertIn("RESOLVED (confirmed)", self.out(uncertain.main, ["list", "--status", "resolved"]))
+
+    def test_archive_apis_and_loc_respect_turns_and_redact(self):
+        Path(".env").write_text("EUROPEANA_API_KEY=secret_eur_12345\nLOC_USER_AGENT=me@example.com secret_tok\n", encoding="utf-8")
+        doc = json.loads(self.out(archive_apis.main, ["doctor"]))
+        self.assertEqual(doc["configured_count"], 2)
+        self.assertNotIn("secret_eur_12345", json.dumps(doc))
+        self.assertNotIn("secret_tok", json.dumps(doc))
+        # Turns lock blocks archive_apis & loc cleanly
+        self.out(turns.main, ["refused", "api.europeana.eu", "--why", "429"])
+        self.assertIsNotNone(archive_apis.coord_host_lock_reason("api.europeana.eu"))
+        self.out(turns.main, ["refused", "www.loc.gov", "--why", "cf", "--hard"])
+        self.assertIsNotNone(loc.turns_lock_reason("www.loc.gov"))
+        # Hidden CloudFront 200 refusal trips breaker in archive_apis
+        def fake_cf_200(url, **kwargs):
+            return 200, {"x-cache": "Error from cloudfront"}, b"<html>NARA</html>"
+        rc = archive_apis.main(["nara", "--query", "test", "--fallback-v3"], transport=fake_cf_200, clock=lambda: 1000.0, sleeper=lambda _: None)
+        self.assertEqual(rc, 2)
+        # ocr_pdfs dry-run lists PDFs without requiring ocrmypdf
+        Path("sample.pdf").write_bytes(b"%PDF-1.4\n")
+        self.assertIn("Would OCR: sample.pdf", self.out(ocr_pdfs.main, ["--dry-run", "sample.pdf"]))
 
 if __name__ == "__main__": unittest.main()

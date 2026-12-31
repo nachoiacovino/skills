@@ -26,8 +26,9 @@ Before each search:
 
 1. Check what was already done: `python3 <skill>/scripts/log.py seen "Town" [year]`. It matches text, so write each town one way, as the archive does, and try its other names.
 2. Pick one question, such as "who were the parents of this person".
-3. Choose the source. [FamilySearch](references/familysearch.md) is free and usually comes first, except for recent deaths. There the person signs in and opens the pages, and you plan and read. Then the country's own archive, which may have the same books.
+3. Choose the source. [FamilySearch](references/familysearch.md) is free and usually comes first, except for recent deaths. There the person signs in and opens the pages, and you plan and read. Then the country's own archive, or [open archive APIs and zero-Cloudflare Library of Congress channels](references/open-archives.md).
 4. Using several agents? Read [many agents at once](references/many-agents.md) first.
+5. Cleaning scans or adding OCR to printed PDFs? Read [working with scans](references/scans.md) first.
 
 What the family says is evidence with a name attached. It isn't a record, and it isn't worthless either.
 
@@ -40,6 +41,19 @@ What the family says is evidence with a name attached. It isn't a record, and it
 **"Not found" needs a control.** Search the same source for a name you know is in it. If that fails too, the source isn't searchable and you learned nothing. The log refuses a "none" result without a control.
 
     python3 <skill>/scripts/log.py search "Town" deaths 1820-1825 --read "yearly index, letter R" --for "name" --result none --control "a name you did find there"
+
+**Record dead ends and archive quirks.** Once you rule out a namesake or discover an archive gotcha, save it so nobody repeats the work:
+
+    python3 <skill>/scripts/log.py dead-end "Surname" "John Smith (b. 1835 OH)" --archive "1880 Census" --control "target on sheet 12A" --summary "different birthplace and spouse"
+    python3 <skill>/scripts/log.py tactic "Atrani 1816-1845" "Alphabetical indexes sit at the front (pp. 2-9), not the back."
+
+**Mark unclear handwriting instead of guessing.** Write `[?Kampen]` for one guess, `[Miller|Muller]` for competing readings, and `[illegible]` or `[?]` when the ink can't be read. Keep the mark until a person checks the scan. For hard-to-read words, queue a cropped word + full-line HTML review sheet:
+
+    python3 <skill>/scripts/uncertain.py add VR10 scans/parish-1829.png --line "born at [?Kampen]" --readings "Kampen|Kemp" --box 0.2,0.3,0.3,0.08
+    python3 <skill>/scripts/uncertain.py sheet
+    python3 <skill>/scripts/uncertain.py resolve U001 --reading Kampen --verdict confirmed --by person
+
+**Never use generative AI on handwriting or text.** Keep original scans untouched. Run `python3 <skill>/scripts/log.py check` to catch HTML error pages saved as `.jpg`/`.png` or leaked keys/paths.
 
 **A matching name is not a match.** Link two records only when a second fact agrees: spouse, parent, child, or age plus place. Ask who else it could be before building on it.
 

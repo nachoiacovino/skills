@@ -16,9 +16,14 @@ If you're the agent: open [SKILL.md](SKILL.md) and [the interview](references/in
 - `references/interview.md`: what to ask you and your relatives, a few questions at a time
 - `references/familysearch.md`: how to find your way around FamilySearch
 - `references/many-agents.md`: how to run several agents without annoying the websites
-- `scripts/log.py`: a shared log of searches and pages. It refuses "not found" until you show the search can find a name you know is there
+- `references/open-archives.md`: zero-Cloudflare Library of Congress channels, official free archive API keys, and common archive traps
+- `references/scans.md`: non-destructive scan cleanup rules (zero generative AI on handwriting/text) and searchable PDF OCR
+- `scripts/log.py`: a shared log of searches, read pages, ruled-out namesakes (`dead-end`), archive tips (`tactic`), and magic-byte/leak checks (`check`). It refuses "not found" until you show the search can find a name you know is there
+- `scripts/uncertain.py`: word-level uncertain-handwriting queue with cropped word + line HTML review sheets for a person to check
 - `scripts/blind.py`: copies pages under neutral names and without metadata, so another model can read them without hints
-- `scripts/turns.py`: one agent at a time per website, and everybody stops when a site says no
+- `scripts/turns.py`: one agent at a time per website, hard-lock for human-only sites, and everybody stops when a site says no
+- `scripts/loc.py` & `scripts/archive_apis.py`: zero-dependency clients for zero-Cloudflare Library of Congress channels, DPLA, NARA v2, GovInfo, NYPL, and Europeana (honouring `turns.py` locks)
+- `scripts/ocr_pdfs.py`: adds an invisible searchable text layer to printed PDFs via local `ocrmypdf` without changing pixels
 - `scripts/audit.py`: reads a GEDCOM and lists impossible dates and parent links with no shared citation, closest to you first
 
 Python 3.10 or newer, nothing else to install. `turns.py` needs macOS or Linux. Your family's data stays in your own folder.
@@ -49,6 +54,7 @@ The text and code here are my own, but these people had many of the ideas first.
 - [autoresearch-genealogy](https://github.com/mattprusak/autoresearch-genealogy) by mattprusak: archive guides
 - [agentic-genealogy](https://github.com/kravtsovd/agentic-genealogy) by @DanielKravtsov: knowing what a paid search will answer before you pay
 - [Found](https://github.com/0xBreadguy/found) by @bread_: publishing a family site without exposing the family
+- [Ethical Genealogy Agent Kit](https://github.com/starl3xx/ethical-genealogy-agent-kit) by @starl3xx: word-level handwriting verification sheets, zero-Cloudflare Library of Congress & official archive API clients, and non-destructive scan/OCR workflows
 - [The first skill I ran](https://gist.github.com/steveruizok/9741dbc3726334adbc037f7316aa1914), a gist by steveruizok
 
 ## License
